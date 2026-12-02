@@ -3,11 +3,12 @@
 Third-party [AMP](https://cubecoders.com/AMP) Generic-module application
 templates, consumed by AMP's ADS as a git-backed configuration repository.
 
-Currently ships one template:
+Currently ships two templates:
 
 | Template | Application |
 |---|---|
 | `openrvs.kvp` | Rainbow Six 3: Raven Shield 1.60 dedicated server + OpenRVS, under Wine |
+| `rvs.kvp` | The same server + OpenRVS, run natively on Linux by [rvs-native](#the-rvs-native-template) |
 
 ## Repository layout
 
@@ -27,6 +28,8 @@ install-openrvs.sh     Replaces IpDrv.UdpBeacon with the OpenRVS server actors
                        in [Engine.GameEngine]. Also fetched, not staged.
 patch-gameservice.sh   Hash-guarded one-byte patch to R6GameService.dll that
                        stops the dead Ubisoft registration loop. Also fetched.
+rvs.kvp, rvs*.json     The rvs-native template and its companions, named as
+                       the OpenRVS ones are. Shares the three scripts above.
 ```
 
 `manifest.json` fields are fixed by AMP (`ADSModule.RepoSpec`, lowercase JSON
@@ -107,6 +110,28 @@ the file's SHA-256 matches the stock depot hash *and* the byte at that offset
 is `0x75`, verifies the result against the expected patched hash, and keeps the
 original as `R6GameService.dll.stock`. A depot update makes it a no-op with a
 warning rather than a blind write. See DEC-007.
+
+## The rvs-native template
+
+`rvs.kvp` runs the same server without Wine: `rvs`, from rvs-native,
+translates the game's own `UCC.exe` and server DLLs to native code at first
+start and runs them (`rvs ucc ... server`). Settings, ports, and OpenRVS
+are the OpenRVS template's, so the two differ only where the server runs:
+
+| | `openrvs.kvp` | `rvs.kvp` |
+|---|---|---|
+| Executable | `/usr/bin/wine ./UCC.exe` in `19830/system` | `bin/rvs ucc --game 19830 --overlay 19830` |
+| Container | `cubecoders/ampbase:wine-stable`, recommended | AMP's default image, optional |
+| Extra update stages | Initialise Wine prefix | Fetch `rvs`, `chmod +x` |
+| Writable state | the install's `system/` | the same (`--overlay` is the install), plus the translation cache in `data/` (`XDG_DATA_HOME`) |
+
+The binary is a GitHub release of this repository: tag
+`rvs-v<version>-<rvs-native commit>`, one asset `rvs-linux-x86_64.zip`
+holding `rvs`, built in a Debian bookworm container so it runs on glibc 2.34
+and later. `rvsupdates.json` pins the tag; a new server build is a new
+release and a one-line change there (DEC-008). The first start after an
+update translates the server's modules on every core (about 80 MB of cache,
+under a minute) before the server answers; later starts load the cache.
 
 ## Constraints AMP enforces on a template
 

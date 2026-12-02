@@ -238,3 +238,37 @@ alongside the patched file — do not let a future backup-exclusion rule sweep i
 away, it is the only local copy of the original. If OpenRVS or Steam ever ships
 a different `R6GameService.dll`, the pinned hashes in the script must be
 re-derived before the patch can apply again.
+
+## DEC-008 - Ship rvs-native's server as a release of this repository, pinned by tag
+
+**Date:** 2026-12-03
+**Status:** Decided
+
+`rvs.kvp` is a second template for the same game, running the server with
+rvs-native instead of Wine. Its `rvs` binary is a GitHub release asset of
+this repository (`rvs-v<version>-<commit>`, `rvs-linux-x86_64.zip`), which a
+`FetchURL` stage unzips into `bin/` and an `Executable` stage marks
+executable. `rvsupdates.json` names the tag. Everything else (settings,
+ports, OpenRVS install and wiring, the `R6GameService.dll` patch, the INI
+scripts) is the OpenRVS template's, in files of its own per DEC-001.
+
+**Why:** AMP fetches what it installs over HTTP. rvs-native has no public
+repository, and this one is public and already hosts the template's helper
+scripts, so its releases need no token in AMP and no second repository. A
+pinned tag means an instance gets the server build that was tested, not
+whatever is newest.
+
+**Alternatives considered:**
+
+- A release in a new rvs-native repository: a second repository to keep for
+  one file, and rvs-native is not published.
+- A Nextcloud share link: works, but outside the GitHub flow the OpenRVS
+  template already uses.
+- Copying from a path on the AMP host: ties the template to one controller.
+- Fetching "latest": an untested build could reach a running server on its
+  next update.
+
+**Consequences:** A new server build is a new release plus a one-line change
+to `rvsupdates.json`. The binary is built in a Debian bookworm container
+(glibc 2.34), since builds on the workstation need a newer glibc than the
+AMP host's 2.39 provides.
